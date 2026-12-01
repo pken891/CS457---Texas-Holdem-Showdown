@@ -1,8 +1,8 @@
 import argparse
-import socket
-import sys
-import struct
 import json
+import socket
+import struct
+import sys
 
 
 def send_message(sock, message_dict):
@@ -45,17 +45,48 @@ def render_ui(state_dict, my_role):
         return False
 
 
+def prompt_and_send_move(client_sock, player_id):
+    """Prompt active player for a Texas Hold'em action and send MOVE frame."""
+    raw_input = (
+        input(">>> YOUR TURN! Enter action (FOLD, CHECK, CALL, RAISE [amount]): ")
+        .strip()
+        .split()
+    )
+    action = raw_input[0].upper() if raw_input else "FOLD"
+    amount = int(raw_input[1]) if len(raw_input) > 1 and raw_input[1].isdigit() else 0
+
+    send_message(
+        client_sock,
+        {
+            "msg_type": "MOVE",
+            "player_id": player_id,
+            "payload": {"action": action, "amount": amount},
+        },
+    )
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Texas Hold'em Client")
     parser.add_argument("-i", "--hostname", required=True, help="Server DNS hostname")
     parser.add_argument(
         "-p", "--port", type=int, required=True, help="Server port (1024-65535)"
     )
+    parser.add_argument(
+        "-u",
+        "--player-id",
+        default=None,
+        help="Player alias/ID used for session & reconnect recovery (optional; prompted if omitted)",
+    )
     args = parser.parse_args()
 
-    # Rubric Criterion 1: Validate port numbers (1024-65535)
     if not (1024 <= args.port <= 65535):
         parser.error("Port must be an integer between 1024 and 65535.")
+
+    player_id = args.player_id
+    if not player_id:
+        player_id = input("Enter your Player ID/Alias (e.g., pk_1 or pk_2): ").strip()
+        if not player_id:
+            player_id = "pk_1"
 
     # Mandatory Graceful DNS Resolution Handling
     try:
@@ -71,7 +102,7 @@ if __name__ == "__main__":
     client_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         client_sock.connect((server_ip, args.port))
-        send_message(client_sock, {"msg_type": "CONNECT", "player_id": "pk_1"})
+        send_message(client_sock, {"msg_type": "CONNECT", "player_id": player_id})
 
         my_role = None
 
@@ -92,36 +123,46 @@ if __name__ == "__main__":
 
             if msg_type == "LOBBY_WAIT":
                 print(">>> Waiting for Player 2...")
+
             elif msg_type == "GAME_START":
                 my_role = message.get("role")
-                print(f"\n[!] Game Started! You are: {my_role}")
+                print(f"\n[!] Game Started! You are: {my_role} (ID: {player_id})")
                 print(f"Hole Cards: {message.get('hole_cards')}")
+
             elif msg_type == "STATE_UPDATE":
                 is_my_turn = render_ui(message, my_role)
                 if is_my_turn:
-                    raw_input = (
-                        input(
-                            ">>> YOUR TURN! Enter action (FOLD, CHECK, CALL, RAISE [amount]): "
-                        )
-                        .strip()
-                        .split()
-                    )
-                    action = raw_input[0].upper() if raw_input else "FOLD"
-                    amount = (
-                        int(raw_input[1])
-                        if len(raw_input) > 1 and raw_input[1].isdigit()
-                        else 0
-                    )
+                    prompt_and_send_move(client_sock, player_id)
 
-                    send_message(
-                        client_sock,
-                        {
-                            "msg_type": "MOVE",
-                            "payload": {"action": action, "amount": amount},
-                        },
+            elif msg_type == "STATE_RESUME":
+                my_role = message.get("role", my_role)
+                reconnected = message.get("reconnected_player")
+                print("\n" + "*" * 50)
+                if reconnected == player_id:
+                    print(
+                        f"[STATE_RESUME] Reconnected as {my_role} (ID: {player_id})!"
                     )
+                    print(f"Restored Hole Cards: {message.get('hole_cards')}")
+                else:
+                    print(
+                        f"[STATE_RESUME] Opponent '{reconnected}' reconnected! Resuming match..."
+                    )
+                print("*" * 50)
+
+                is_my_turn = render_ui(message, my_role)
+                if is_my_turn:
+                    prompt_and_send_move(client_sock, player_id)
+
+            elif msg_type == "PLAYER_DISCONNECTED":
+                print(
+                    f"\n[!] Opponent {message.get('role')} ('{message.get('player_id')}') "
+                    f"temporarily disconnected. Holding game state for "
+                    f"{message.get('grace_period')}s..."
+                )
+
             elif msg_type == "ERROR":
                 print(f"\n[ERROR] {message.get('reason')}")
+
             elif msg_type == "GAME_OVER":
                 print("\n" + "=" * 50)
                 print(f"[!] GAME OVER. Winner: {message.get('winner')}")
@@ -132,5 +173,9 @@ if __name__ == "__main__":
     except ConnectionRefusedError:
         print("[ERROR] Connection refused. Is the server running?")
         sys.exit(1)
+    except (ConnectionResetError, BrokenPipeError):
+        print("\n[!] Connection to server lost abruptly.")
+    except KeyboardInterrupt:
+        print("\n[!] Client terminated by user (Ctrl+C).")
     finally:
         client_sock.close()
