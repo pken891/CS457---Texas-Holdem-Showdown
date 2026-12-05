@@ -3,6 +3,7 @@
 **Author:** Peter Kenoian  
 **Course:** CS 457 – Computer Networks (Colorado State University)  
 **Repository:** https://github.com/pken891/CS457---Texas-Holdem-Showdown  
+**Video Walkthrough:** https://youtu.be/zxcYVAyUeos
 
 ## Overview
 
