@@ -3,6 +3,7 @@
 **Author:** Peter Kenoian  
 **Course:** CS 457 – Computer Networks (Colorado State University)  
 **Repository:** https://github.com/pken891/CS457---Texas-Holdem-Showdown  
+**Video Walkthrough:** https://youtu.be/zxcYVAyUeos
 
 ## Overview
 
@@ -99,20 +100,26 @@ python3 code/client.py -i localhost -p 8080 -u pk_2
 
 ```text
 CS457---Texas-Holdem-Showdown/
+├── .gitignore                         # Git ignore rules
 ├── README.md                          # Project overview, setup, CLI flags, and layout
+├── sow_template.md                    # Sprint 0: Statement of Work & project scope
 ├── code/
-│   ├── server.py                      # Multi-threaded authoritative TCP server with stateful recovery
-│   └── client.py                      # CLI poker client with DNS resolution & STATE_RESUME handling
+│   ├── client.py                      # CLI poker client with DNS resolution & STATE_RESUME handling
+│   └── server.py                      # Multi-threaded authoritative TCP server with stateful recovery
 ├── docs/
-│   ├── sprint_0_sow.md                # Sprint 0: Statement of Work & project scope
-│   ├── sprint_1_protocol.md           # Sprint 1: 4-byte length-prefixed JSON protocol blueprint
-│   ├── sprint_1_fsm.md                # Sprint 1: Mermaid Finite State Machine (FSM) specification
-│   ├── sprint_2_concurrency.md        # Sprint 2: Multi-threading, lock isolation & socket lifecycle
-│   ├── sequence_diagram.md            # Sprint 2: Mermaid sequence diagram for turns & broadcasts
-│   └── ai_prompts.md                  # Constrained AI prompting strategy documentation
-├── sprint_4_topology.yaml             # Sprint 4: Exported CML 1-router, 3-subnet topology
-└── sprint_5/
-    ├── sprint_5_report.pdf            # Sprint 5: Combined Impairment/Reconnect (Part A) & Architecture/Retrospective (Part B)
+│   ├── ai_prompts.md                  # Sprint 1: Constrained AI prompting strategy documentation
+│   ├── concurrency_design.md          # Sprint 2: Multi-threading, lock isolation & socket lifecycle
+│   ├── fsm_specification.md           # Sprint 1: Mermaid Finite State Machine (FSM) specification
+│   ├── protocol_blueprint.md          # Sprint 1: 4-byte length-prefixed JSON protocol blueprint
+│   └── sequence_diagram.md            # Sprint 2: Mermaid sequence diagram for turns & broadcasts
+├── Sprint 3 Execution Log/
+│   └── Screenshot 2026-11-13 184052.png # Sprint 3: Local multi-turn gameplay execution log
+├── Sprint 4/
+│   ├── sprin_4_network_report.pdf     # Sprint 4: CML network verification report
+│   ├── sprint_4_dns_lookup.pcap       # Sprint 4: Wireshark DNS resolution capture (UDP port 53)
+│   └── sprint_4_topology.yaml         # Sprint 4: Exported CML 1-router, 3-subnet topology
+└── Sprint 5/
     ├── sprint_5_degraded_network.pcap # Sprint 5: Wireshark capture under 75ms latency, 20ms jitter, 10% loss
-    └── sprint_5_video_walkthrough.mp4 # Sprint 5: 10-minute narrated network & gameplay walkthrough (or link above)
+    ├── sprint_5_report.pdf            # Sprint 5: Combined Impairment/Reconnect (Part A) & Architecture/Retrospective (Part B)
+    └── sprint_5_topology.yaml         # Sprint 5: Updated CML topology export
 ```
